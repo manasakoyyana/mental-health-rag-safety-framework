@@ -1,4 +1,14 @@
+import sys
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+sys.path.insert(0, str(BASE_DIR))
+
+from evaluation.metrics import (
+    calculate_verification_metrics,
+    print_metrics
+)
 from hallucination import HallucinationDetector
 from evidence_relevance import EvidenceRelevanceFilter
 
@@ -322,6 +332,10 @@ def main():
                 f"Similarity "
                 f"{evidence['similarity']:.4f}"
             )
+
+    metrics = calculate_verification_metrics(results)
+
+    print_metrics(metrics)
         
 
 
