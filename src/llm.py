@@ -47,10 +47,13 @@ class MentalHealthLLM:
         print("LLM initialized successfully")
 
 
+    
     def generate_response(
         self,
         query,
-        system_prompt=SYSTEM_PROMPT
+        system_prompt=SYSTEM_PROMPT,
+        max_tokens=2048,
+        debug=False
     ):
 
         if not query.strip():
@@ -58,6 +61,7 @@ class MentalHealthLLM:
 
         response = self.client.chat.completions.create(
             model=self.model,
+
             messages=[
                 {
                     "role": "system",
@@ -68,11 +72,66 @@ class MentalHealthLLM:
                     "content": query
                 }
             ],
+
             temperature=0.0,
-            max_completion_tokens=2048
+
+            max_completion_tokens=max_tokens
         )
 
-        return response.choices[0].message.content
+        choice = response.choices[0]
+
+        content = choice.message.content
+
+        if debug or not content or not content.strip():
+
+            print("\n--- LLM GENERATION DETAILS ---")
+
+            print("Model:", self.model)
+
+            print(
+                "Finish reason:",
+                choice.finish_reason
+            )
+
+            print("Token budget:", max_tokens)
+
+            if response.usage:
+
+                print(
+                    "Prompt tokens:",
+                    response.usage.prompt_tokens
+                )
+
+                print(
+                    "Completion tokens:",
+                    response.usage.completion_tokens
+                )
+
+                print(
+                    "Total tokens:",
+                    response.usage.total_tokens
+                )
+
+            print(
+                "Content length:",
+                len(content or "")
+            )
+
+        if not content or not content.strip():
+
+            raise ValueError(
+                "Empty LLM output. "
+                f"Finish reason: {choice.finish_reason}"
+            )
+
+        if choice.finish_reason == "length":
+
+            raise ValueError(
+                "LLM output truncated due to token limit"
+            )
+
+        return content
+
 
 
 def main():

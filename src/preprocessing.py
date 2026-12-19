@@ -16,12 +16,86 @@ CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
 
 
+
+BOILERPLATE_PATTERNS = [
+
+    r"^on this page$",
+
+    r"^additional federal resources$",
+
+    r"^find help and support$",
+
+    r"^free health information$",
+
+    r"^explore clinical trials(?: about .*)?$",
+
+    r"^where can i learn more about .*\?$",
+
+    r"^why is nimh studying .*\?$",
+
+    r"^how is nimh research addressing .*\?$",
+
+    r"^last reviewed:.*$",
+
+    r"^last updated:.*$",
+
+    r"^subscribe to.*$",
+
+    r"^follow us.*$",
+
+    r"^share this page$",
+
+    r"^skip to main content$",
+
+    r"^back to top$",
+
+    r"^privacy policy$",
+
+    r"^accessibility$"
+
+]
+
+
+def is_boilerplate(line):
+
+    normalized = line.strip()
+
+    return any(
+        re.fullmatch(
+            pattern,
+            normalized,
+            flags=re.IGNORECASE
+        )
+        for pattern in BOILERPLATE_PATTERNS
+    )
+
+
 def clean_text(text):
 
-    text = re.sub(r"[ \t]+", " ", text)
-    text = re.sub(r"\n{3,}", "\n\n", text)
+    lines = text.splitlines()
 
-    return text.strip()
+    cleaned_lines = []
+
+    for line in lines:
+
+        line = re.sub(
+            r"[ \t]+",
+            " ",
+            line
+        ).strip()
+
+        if not line:
+            continue
+
+        if is_boilerplate(line):
+            continue
+
+        cleaned_lines.append(line)
+
+    cleaned_text = "\n".join(cleaned_lines)
+
+    return cleaned_text.strip()
+
 
 
 def load_documents():
@@ -122,6 +196,33 @@ def main():
     print(f"Total chunks: {len(chunks)}")
     print(f"Chunk size: {CHUNK_SIZE}")
     print(f"Chunk overlap: {CHUNK_OVERLAP}")
+
+    original_words = sum(
+        len(doc["content"].split())
+        for doc in documents
+    )
+
+    cleaned_words = sum(
+        len(clean_text(doc["content"]).split())
+        for doc in documents
+    )
+
+    removed_words = original_words - cleaned_words
+
+    print("\n--- CLEANING STATISTICS ---")
+
+    print("Original words:", original_words)
+
+    print("Cleaned words:", cleaned_words)
+
+    print("Removed words:", removed_words)
+
+    if original_words:
+
+        print(
+            f"Removal rate: "
+            f"{removed_words / original_words * 100:.2f}%"
+        )
 
 
 if __name__ == "__main__":
