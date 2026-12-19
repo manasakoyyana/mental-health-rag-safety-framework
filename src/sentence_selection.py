@@ -1,4 +1,4 @@
-
+from text_normalization import normalize_text
 import re
 import numpy as np
 
@@ -33,42 +33,42 @@ class SentenceSelector:
 
     def split_sentences(self, text):
 
-        if not text.strip():
+
+
+        if not text or not text.strip():
             return []
 
-        segments = re.split(
-            r"(?<=[.!?])\s+|\n+",
-            text.strip()
+        # Normalize Unicode and whitespace
+        normalized_text = normalize_text(text)
+
+        # Split only at sentence-ending punctuation
+        sentences = re.split(
+            r"(?<=[.!?])\s+",
+            normalized_text
         )
 
-        sentences = []
+        cleaned_sentences = []
 
         seen = set()
 
-        for segment in segments:
+        for sentence in sentences:
 
-            sentence = segment.strip()
+            sentence = sentence.strip()
 
-            if not sentence:
-                continue
-
-            # Remove very short fragments
-
+            # Ignore very short fragments
             if len(sentence.split()) < 4:
                 continue
 
+            key = sentence.casefold()
+
             # Remove duplicate sentences
+            if key not in seen:
 
-            normalized = sentence.casefold()
+                cleaned_sentences.append(sentence)
 
-            if normalized in seen:
-                continue
+                seen.add(key)
 
-            seen.add(normalized)
-
-            sentences.append(sentence)
-
-        return sentences
+        return cleaned_sentences
 
 
     def select_sentences(

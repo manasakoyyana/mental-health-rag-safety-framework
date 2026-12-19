@@ -59,24 +59,23 @@ class MentalHealthLLM:
         if not query.strip():
             raise ValueError("Query cannot be empty")
 
+        
+        extra_options = {}
+
+        if self.model.startswith("openai/gpt-oss"):
+            extra_options["reasoning_effort"] = "low"
+
         response = self.client.chat.completions.create(
             model=self.model,
-
             messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": query
-                }
-            ],
-
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": query}
+                ],
             temperature=0.0,
-
-            max_completion_tokens=max_tokens
+            max_completion_tokens=max_tokens,
+            **extra_options
         )
+
 
         choice = response.choices[0]
 
@@ -111,6 +110,40 @@ class MentalHealthLLM:
                     "Total tokens:",
                     response.usage.total_tokens
                 )
+                
+                if debug or not content:
+
+                    print("\n--- LLM GENERATION DETAILS ---")
+                    print("Model:", self.model)
+                    print("Finish reason:", choice.finish_reason)
+                    print("Token budget:", max_tokens)
+
+                    print("Prompt tokens:", response.usage.prompt_tokens)
+                    print("Completion tokens:", response.usage.completion_tokens)
+                    print("Total tokens:", response.usage.total_tokens)
+
+                    # NEW CODE STARTS HERE
+
+                    completion_details = getattr(
+                        response.usage,
+                        "completion_tokens_details",
+                        None
+                    )
+
+                    reasoning_tokens = getattr(
+                        completion_details,
+                        "reasoning_tokens",
+                        None
+                    )
+
+                    print("Reasoning tokens:", reasoning_tokens)
+
+                    print(
+                        "Reasoning effort requested:",
+                        extra_options.get("reasoning_effort", "default")
+                    )
+
+    # NEW CODE ENDS HERE
 
             print(
                 "Content length:",
